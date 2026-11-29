@@ -18,8 +18,10 @@ import {
   type Service,
 } from "../lib/store";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PrivacyPolicyDialog } from "@/components/PrivacyPolicy";
 
 type Step = "service" | "datetime" | "contact" | "done";
 
@@ -41,6 +43,7 @@ export default function ClientPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<Appointment | null>(null);
@@ -81,6 +84,7 @@ export default function ClientPage() {
     setName("");
     setPhone("");
     setNote("");
+    setConsent(false);
     setError("");
     setCreated(null);
   }
@@ -95,6 +99,10 @@ export default function ClientPage() {
     const ph = normalizePhone(phone);
     if (ph.replace(/\D/g, "").length < 10) {
       setError("Пожалуйста, укажите корректный номер телефона.");
+      return;
+    }
+    if (!consent) {
+      setError("Для записи необходимо согласие на обработку персональных данных.");
       return;
     }
     setBusy(true);
@@ -459,10 +467,29 @@ export default function ClientPage() {
                       className="mt-1.5 h-12"
                     />
                   </div>
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+                    <Checkbox
+                      id="consent"
+                      checked={consent}
+                      onCheckedChange={(v) => setConsent(v === true)}
+                      className="mt-0.5"
+                    />
+                    <div className="text-sm leading-relaxed">
+                      <Label htmlFor="consent" className="cursor-pointer font-normal">
+                        Я даю согласие на обработку моих персональных данных (имя, номер телефона) в
+                        целях записи на услуги в соответствии с Федеральным законом от 27.07.2006
+                        № 152-ФЗ «О персональных данных».
+                      </Label>{" "}
+                      <PrivacyPolicyDialog
+                        masterName={settings?.masterName ?? "мастеру маникюра"}
+                        triggerClassName="cursor-pointer text-primary underline underline-offset-2 hover:text-primary/80"
+                      />
+                    </div>
+                  </div>
                   {error && (
                     <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
                   )}
-                  <Button onClick={submitBooking} disabled={busy} className="h-12 w-full text-base cursor-pointer">
+                  <Button onClick={submitBooking} disabled={busy || !consent} className="h-12 w-full text-base cursor-pointer">
                     {busy ? "Отправляю…" : "Подтвердить запись"}
                   </Button>
                 </div>
@@ -471,6 +498,13 @@ export default function ClientPage() {
           </section>
         )}
       </main>
+      <footer className="mx-auto max-w-2xl px-4 pb-8 text-center text-xs text-muted-foreground">
+        Отправляя форму записи, вы даёте согласие на обработку персональных данных по 152-ФЗ.{" "}
+        <PrivacyPolicyDialog
+          masterName={settings?.masterName ?? "мастеру маникюра"}
+          triggerClassName="cursor-pointer underline underline-offset-2 hover:text-foreground"
+        />
+      </footer>
     </div>
   );
 }
